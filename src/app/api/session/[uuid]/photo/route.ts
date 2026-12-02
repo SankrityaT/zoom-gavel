@@ -46,6 +46,9 @@ export async function POST(
     const viewer = await readViewer(request, uuid)
     const host = await hostKeyFor(uuid, viewer)
     if ('refusal' in host) return host.refusal
+    // Practice rooms have no host, so without this anyone on the internet could
+    // store pictures here. A photo always needs a person Zoom has identified.
+    if (!viewer.verified) return NextResponse.json({ error: 'zoom identity required' }, { status: 401 })
 
     const bytes = new Uint8Array(await request.arrayBuffer())
     if (bytes.length > MAX_BYTES) return badRequest('photo is too large', 413)

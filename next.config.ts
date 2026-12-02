@@ -52,6 +52,15 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      // A winner's page address is itself the key to it: never send it onward.
+      // Later entries win, so this replaces the site-wide referrer policy there.
+      {
+        source: '/p/:path*',
+        headers: [
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+          { key: 'Cache-Control', value: 'private, no-store' },
+        ],
+      },
     ]
   },
 }

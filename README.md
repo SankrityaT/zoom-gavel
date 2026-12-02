@@ -52,7 +52,7 @@ Under the hood:
   meeting host is; only the host can run rounds in their meeting.
 - **No shill bidding.** The host and co-hosts run the auction and do not bid in it. The server refuses their bids and max bids in real meetings (`host_cannot_bid`), and their panel shows no bid controls. Practice rooms stay open to everyone.
 - **Co-hosts and browser sign-in.** Co-hosts Zoom names run the auction like the host. People bidding from a browser can sign in with Zoom to be verified bidders, or bid as guests that nobody can impersonate.
-- **Tested.** A 185-assertion concurrency and security suite runs against the
+- **Tested.** A 325-assertion concurrency and security suite runs against the
   live site (bid storms, simultaneous Buy Now, forged identity, privacy of bid
   amounts, max-bid contests, the queue, erasing a person who removes the app),
   and a stress test drives hundreds of simulated bidders and live streams and
@@ -284,7 +284,10 @@ longer matches and SQL refuses.
 The same read keeps hosts out of the bidding: before a bid or max bid is
 accepted in a meeting session, `isHostBidding` checks whether the verified
 viewer is the host or a named co-host and refuses with `host_cannot_bid`. Once
-Zoom demotes a co-host, they can bid like anyone else.
+Zoom demotes a co-host, they can bid like anyone else. The check goes by Zoom
+identity, so signing in from a browser does not get round it, and naming someone
+host or co-host removes their max bid. A person bidding as an unverified guest
+under another name cannot be recognised.
 
 Browser identity. A person outside the Zoom client is one of two things. A
 guest: the name they type plus a private random secret in their browser, hashed
@@ -337,7 +340,10 @@ verified host, and from then on only that identity can start or stop
 rounds, enforced in SQL. When no webhook has arrived, the first verified
 user to start a round claims host. Either kind of claim lapses after two
 idle hours, since the webhook names the meeting owner, who is not always
-the person running it (alternative hosts).
+the person running it (alternative hosts), but only while the session holds
+nothing private. Once a lot has run, or the host has saved a payment line,
+queued a lot or added a photo, the claim cannot be taken by waiting; only
+Zoom's own signed notices move or share it.
 Sandbox sessions (demo and join-link keys) are ownerless so anyone can run
 the clock, which is what the concurrency tests rely on.
 

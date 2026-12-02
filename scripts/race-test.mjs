@@ -705,7 +705,9 @@ if (WEBHOOK_TOKEN && SESSION_SECRET) {
     check('S24n a host runs a round', (await start(k2, {}, hostLeaver)).status === 200 && (await stop(k2, hostLeaver)).status === 200)
     await signed({ event: 'app_deauthorized', payload: { user_id: 'userHostLeaver', account_id: 'acct', client_id: 'cid' } })
     const claimed = await start(k2, {}, heir)
-    check('S24o the host role is free to claim again', claimed.status === 200, String(claimed.status))
+    check('S24o nobody else can claim an auction with results on record', claimed.status === 403, String(claimed.status))
+    const peek = await api(`${encodeURIComponent(k2)}/results`, { cookie: heir })
+    check('S24p nor read them', peek.status === 403, String(peek.status))
   })
   await scenario('S25', 'co-hosts named by Zoom run the meeting', async () => {
     const mid = `race-mid-${randomBytes(4).toString('hex')}`
@@ -970,6 +972,80 @@ if (WEBHOOK_TOKEN && SESSION_SECRET) {
     // Removing the host's app erases their photos.
     await signed({ event: 'app_deauthorized', payload: { user_id: 'userHostG', account_id: 'acct', client_id: 'cid' } })
     check('S33u the host removed the app and their photos are gone (404)', (await fetchPhoto(one.json.id)).status === 404)
+  })
+
+  await scenario('S34', 'security review: takeover, browser sign-in bidding, uploads, numbers', async () => {
+    const mid = `race-mid-${randomBytes(4).toString('hex')}`
+    const k = meetingKey(mid)
+    const enc = encodeURIComponent(k)
+    const host = mintCookie('userHostS', mid)
+    const thief = mintCookie('userThiefS', mid)
+    const helper = mintCookie('userHelperS', mid)
+    await signed({ event: 'meeting.started', payload: { object: { uuid: mid, host_id: 'userHostS', id: 1 } } })
+    const pay = (cookie, note) => api(`${enc}/payment`, { method: 'POST', cookie, body: { action: 'set', note } })
+    await start(k, { openingBid: 100 }, host)
+
+    // The same person signed in from a browser carries no meeting id.
+    const browserHost = mintCookie('userHostS', null)
+    const sneaky = await bid(k, 150, 'Host', browserHost)
+    check('S34a the host cannot bid after signing in from a browser', sneaky.status === 409 && sneaky.json.reason === 'host_cannot_bid', JSON.stringify([sneaky.status, sneaky.json?.reason]))
+    const sneakyMax = await api(`${enc}/max`, { method: 'POST', cookie: browserHost, body: { amount: 900, bidderId: 'Host' } })
+    check('S34b nor set a max bid that way', sneakyMax.status === 409 && sneakyMax.json.reason === 'host_cannot_bid', JSON.stringify([sneakyMax.status, sneakyMax.json?.reason]))
+
+    // A max bid set before being named co-host stops bidding.
+    await api(`${enc}/max`, { method: 'POST', cookie: helper, body: { amount: 900, bidderId: 'Helper' } })
+    await signed({ event: 'meeting.participant_role_changed', event_ts: Date.now(), payload: { object: { uuid: mid, host_id: 'userHostS', participant: { participant_user_id: 'userHelperS', user_name: 'x', old_role: 'attendee', new_role: 'co-host' } } } })
+    const rival = await bid(k, 500, 'Rival', thief)
+    check('S34c a new co-host\'s earlier max bid no longer answers', rival.status === 200 && rival.json.state.session.currentBid === 500, JSON.stringify([rival.status, rival.json?.state?.session?.currentBid]))
+    await stop(k, host)
+    await pay(host, 'Venmo @real-host')
+
+    const dotted = await pay(host, 'card 4111.1111.1111.1111')
+    check('S34d a card number written with dots is refused', dotted.status === 400, String(dotted.status))
+    const spaced = await pay(host, 'card 4111  1111 _ 1111 - 1111')
+    check('S34e or spread out', spaced.status === 400, String(spaced.status))
+    check('S34f a phone number for Zelle is still fine', (await pay(host, 'Zelle +1 (480) 555-0142')).status === 200)
+    await pay(host, 'Venmo @real-host')
+
+    // Two idle hours later, a participant tries to take over.
+    if (process.env.SUPABASE_ACCESS_TOKEN && process.env.SUPABASE_PROJECT_REF) {
+      const age = async (key) => {
+        const res = await fetch(`https://api.supabase.com/v1/projects/${process.env.SUPABASE_PROJECT_REF}/database/query`, { method: 'POST', headers: { authorization: `Bearer ${process.env.SUPABASE_ACCESS_TOKEN}`, 'content-type': 'application/json' }, body: JSON.stringify({ query: `update public.auction_sessions set updated_at = now() - interval '3 hours' where uuid = '${key}'` }) })
+        return res.ok
+      }
+      check('S34g (the session is made to look idle for 3 hours)', await age(k))
+      const steal = await pay(thief, 'Venmo @thief')
+      check('S34h waiting does not let a participant change the payment line', steal.status === 403, String(steal.status))
+      check('S34i or tick lots as paid', (await api(`${enc}/paid`, { method: 'POST', cookie: thief, body: { roundNo: 1, paid: true } })).status === 403)
+      check('S34j or start a lot', (await start(k, {}, thief)).status === 403)
+      check('S34k or read the results', (await api(`${enc}/results`, { cookie: thief })).status === 403)
+      check('S34l and the real host still has control', (await api(`${enc}/payment`, { cookie: host })).json?.note === 'Venmo @real-host')
+
+      // With nothing on record, an idle claim still passes to whoever runs the meeting.
+      const mid2 = `race-mid-${randomBytes(4).toString('hex')}`
+      const k2 = meetingKey(mid2)
+      await signed({ event: 'meeting.started', payload: { object: { uuid: mid2, host_id: 'userOwnerS', id: 2 } } })
+      await age(k2)
+      const alternate = await start(k2, {}, mintCookie('userAlternateS', mid2))
+      check('S34m an alternative host can still start the first lot after two idle hours', alternate.status === 200, JSON.stringify([alternate.status, alternate.json?.reason]))
+    } else {
+      console.log('      S34g-m skipped (set SUPABASE_ACCESS_TOKEN and SUPABASE_PROJECT_REF to age a session)')
+    }
+
+    // Practice rooms: no anonymous storage, no pay button.
+    const sk = key()
+    await init(sk)
+    const anon = await fetch(`${BASE_URL}/api/session/${encodeURIComponent(sk)}/photo`, { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(500, 1)]) })
+    check('S34n nobody anonymous can store a picture (401)', anon.status === 401, String(anon.status))
+    await start(sk, { openingBid: 10, itemName: 'Practice' })
+    await post_bid(sk, 20, 'Guest', 'b'.repeat(32))
+    await stop(sk)
+    await api(`${encodeURIComponent(sk)}/payment`, { method: 'POST', body: { action: 'set', note: 'https://venmo.com/u/anyone' } })
+    const mine = await api(`${encodeURIComponent(sk)}/payment`, { method: 'POST', body: { action: 'mine', bidderId: 'Guest', bidderSecret: 'b'.repeat(32) } })
+    const res = await fetch(`${BASE_URL}/p/${mine.json.pageToken}`)
+    const html = await res.text()
+    check('S34o a practice winner page warns and offers no pay button', html.includes('practice room') && !html.includes('wp-go'))
+    check('S34p winner pages send no referrer and are not cached', res.headers.get('referrer-policy') === 'no-referrer' && /no-store/.test(res.headers.get('cache-control') ?? ''), `${res.headers.get('referrer-policy')} ${res.headers.get('cache-control')}`)
   })
 
 } else {

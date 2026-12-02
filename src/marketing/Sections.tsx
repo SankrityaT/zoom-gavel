@@ -16,7 +16,7 @@ const QUESTIONS = [
   },
   {
     q: 'Can the host bid on their own items?',
-    a: 'No. The host and any co-host run the auction and see every bid, so the server refuses their bids in a real meeting. Practice rooms are open to everyone.',
+    a: 'No. The host and any co-host run the auction and see every bid, so the server refuses bids from their Zoom identity in a real meeting, in the app or in a browser. Practice rooms are open to everyone.',
   },
   {
     q: 'Can other bidders see what I bid?',

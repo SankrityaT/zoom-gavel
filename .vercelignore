@@ -8,3 +8,5 @@
 .playwright-mcp
 /*.png
 *.tsbuildinfo
+# The offline walkthrough stays on this machine.
+public/gavel-demo.html

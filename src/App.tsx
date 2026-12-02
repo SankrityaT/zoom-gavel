@@ -26,11 +26,11 @@ function readOrCreateFallbackKey() {
   try {
     const existing = window.localStorage.getItem(FALLBACK_KEY_STORAGE)
     if (existing) return existing
-    const fresh = `demo-${crypto.randomUUID().slice(0, 8)}`
+    const fresh = `demo-${crypto.randomUUID().replaceAll('-', '')}`
     window.localStorage.setItem(FALLBACK_KEY_STORAGE, fresh)
     return fresh
   } catch {
-    return `demo-${crypto.randomUUID().slice(0, 8)}`
+    return `demo-${crypto.randomUUID().replaceAll('-', '')}`
   }
 }
 

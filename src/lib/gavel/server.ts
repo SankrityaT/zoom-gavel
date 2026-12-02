@@ -175,6 +175,8 @@ export type WinnerPage = {
   wins: { round_no: number; item_name: string; final_bid: number; bought_now: boolean; paid: boolean; closed_at: string; photo_id: string | null }[]
   note: string | null
   expires_at: string
+  /** A browser practice room: it has no host, so anyone with its link can edit it. */
+  practice: boolean
 }
 
 export async function winnerPage(token: string) {
@@ -229,7 +231,7 @@ export function buildState(raw: NonNullable<RawState>, viewer: Viewer): SessionS
       viewer.bidderKey === raw.session.host_key)
   const canControl =
     session.sandbox ||
-    (viewer.verified && viewer.inThisMeeting && (!session.hostClaimed || isHost))
+    (viewer.verified && viewer.inThisMeeting && ((!session.hostClaimed && session.roundNo === 0) || isHost))
   return {
     session,
     leaderboard: toLeaderboard(

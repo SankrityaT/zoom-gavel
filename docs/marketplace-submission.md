@@ -15,8 +15,8 @@ Checked against Zoom's review guidelines on 2026-10-21 and fixed where we fell s
 
 - **Trademark.** The product and the app are both named "Gavel". Zoom's review (Oct 30) asked for "Zoom" to be removed from the app name, so it is no longer in the name anywhere; the word "Zoom" appears only to say what the app works with. The old "Zoom Gavel" name is gone from every public page and from the site title. The legal pages say the app is independent and not made or endorsed by Zoom.
 - **User-generated content.** A "Something wrong with this auction? Tell us at (email)" line sits at the foot of the panel, and the terms have a Reporting a problem section (read on business days, answered within 2).
-- **Photos.** A host can add one picture per lot. It is shrunk and re-drawn in the host's browser (so location data is dropped), checked as a JPEG or WebP of at most 200 KB on the server, stored in our database, and served from our own address with an unguessable id. Only hosts and co-hosts can add them; they are deleted with the auction after 30 days, or when the host removes the app. The terms say hosts must have the right to share what they upload.
-- **Sensitive data.** The host's payment line refuses anything shaped like a card or bank number, and the panel tells hosts not to enter one.
+- **Photos.** A host can add one picture per lot. It is shrunk and re-drawn in the host's browser (so location data is dropped), checked as a JPEG or WebP of at most 200 KB on the server, stored in our database, and served from our own address with an unguessable id. In a meeting only hosts and co-hosts can add them, and an upload always needs a Zoom-verified person; they are deleted with the auction after 30 days, or when the host removes the app. The terms say hosts must have the right to share what they upload.
+- **Sensitive data.** The host's payment line refuses card-length numbers (13 or more digits, however they are spaced), and the panel tells hosts not to enter card or bank numbers.
 - **Unexpected audio.** Sounds start off inside the Zoom client; the speaker button turns them on. In a browser they start on.
 - **Privacy.** The policy covers what is collected, why, who sees it, retention, access and deletion, encryption at rest, the providers that host the data, and removal on uninstall. It names one developer throughout.
 - **Deauthorization.** The Production deauthorization URL is set to `https://gavel-app.sankrityat.com/api/zoom/webhook`; the handler verifies Zoom's signature and deletes the person's data (tested, race scenario S24).
@@ -126,7 +126,7 @@ timestamp window), stored as a hash.
 keyed hash (HMAC-SHA256, truncated), never in the clear. Screen names, the
 meeting UUID (base64url in the session key), bids, max bids, lots and results
 are stored. No email address, no payment data, no meeting content. IP
-addresses live in rate-limit counters for at most an hour; Vercel's own request
+addresses live in rate-limit counters for at most 70 minutes; Vercel's own request
 logs hold them under Vercel's retention.
 
 **Retention and deletion.** Browser and demo sessions are deleted 24 hours

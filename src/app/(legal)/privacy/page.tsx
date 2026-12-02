@@ -64,7 +64,7 @@ export default function Privacy() {
               browser first, so location and camera details in the original are dropped. We check that it is an image and keep it
               small.
             </td>
-            <td>So bidders and the winner can see what is being sold. Only the host and co-hosts can add one. Anyone shown the lot can see it.</td>
+            <td>So bidders and the winner can see what is being sold. In a meeting only the host and co-hosts can add one. Anyone shown the lot can see it.</td>
           </tr>
           <tr>
             <td>
@@ -123,7 +123,12 @@ export default function Privacy() {
       <ul>
         <li>Everyone in an auction sees the lot, the current price, who is leading, and the ranking of bidders by name.</li>
         <li>An amount you bid is shown only to you and the host. Other bidders see your rank, not your number.</li>
-        <li>The host’s payment line is shown only to people who have won a lot in that auction, and to the host and co-hosts.</li>
+        <li>In a Zoom meeting, the host’s payment line is shown only to people who have won a lot in that auction, and to the host and co-hosts.</li>
+        <li>
+          Practice rooms, started from a plain browser link or the demo page, have no host. Anyone with the link can run them, read their
+          results and payment line, change that line and mark lots paid, and anyone with the link who has signed in with Zoom can add a
+          photo. Use them to try the app, not to sell anything.
+        </li>
         <li>The ceiling of a max bid is shown only to you. Nobody else, including the host, can see it. The bids it places for you appear like any other bid.</li>
         <li>
           The host can see every bidder’s amount and can download a results file (CSV) with each lot, the winner’s name and the final
@@ -166,7 +171,7 @@ export default function Privacy() {
       <ul>
         <li>Auctions started from a browser link or the demo page are deleted 24 hours after their last activity.</li>
         <li>Auctions in a Zoom meeting are deleted 30 days after their last activity, along with the host’s payment line, every winner page and every lot photo.</li>
-        <li>The counters that hold IP addresses are deleted within 1 hour of expiring.</li>
+        <li>The counters that hold IP addresses are deleted about an hour after they start, and none is kept longer than 70 minutes.</li>
         <li>
           When you remove the app from Zoom, Zoom notifies us and we erase you straight away: your max bids are deleted, and your name
           is replaced by “Removed bidder” on your bids and on any lot you won, your private winner pages are deleted, and a payment line and any lot photos you added as host are deleted. The record of the sale stays; your name does not.

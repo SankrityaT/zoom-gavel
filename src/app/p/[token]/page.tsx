@@ -54,7 +54,8 @@ export default async function WinnerPage({ params }: { params: Promise<{ token: 
   const owed = wins.filter((win) => !win.paid).reduce((sum, win) => sum + win.final_bid, 0)
   const total = wins.reduce((sum, win) => sum + win.final_bid, 0)
   const allPaid = owed === 0
-  const link = payLinkFrom(note)
+  // A practice room has no host, so its line is never offered as a button.
+  const link = page.practice ? null : payLinkFrom(note)
   const latest = wins.reduce((a, b) => (a > b.closed_at ? a : b.closed_at), wins[0].closed_at)
 
   return (
@@ -82,6 +83,9 @@ export default async function WinnerPage({ params }: { params: Promise<{ token: 
                 <path d="M7 4h9v9M16 4 6 14" />
               </svg>
             </a>
+          )}
+          {page.practice && (
+            <p className="wp-alt">This was a practice room, where anyone with the link could write the payment line. Do not send real money.</p>
           )}
           {note ? (
             <p className="wp-alt">

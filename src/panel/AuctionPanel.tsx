@@ -109,6 +109,7 @@ export default function AuctionPanel({ sessionKey, bidderName, inZoom, roleHint,
         <LivePanel
           state={sync.state}
           auction={auction}
+          inZoom={inZoom}
           roleHint={roleHint}
           sessionKey={sessionKey}
           bidderName={bidderName}
@@ -191,6 +192,7 @@ export function Toast({ alert, onDismiss }: { alert: Alert; onDismiss: () => voi
 function LivePanel({
   state,
   auction,
+  inZoom,
   roleHint,
   sessionKey,
   bidderName,
@@ -198,6 +200,7 @@ function LivePanel({
 }: {
   state: SessionState
   auction: AuctionSessionHook
+  inZoom: boolean
   roleHint: string | null
   sessionKey: string
   bidderName: string
@@ -238,7 +241,7 @@ function LivePanel({
       {isOpen && canHost && <EndRound auction={auction} upNext={session.upNext} />}
 
       {session.status !== 'idle' && (
-        <PayCard state={state} auction={auction} sessionKey={sessionKey} bidderName={bidderName} />
+        <PayCard state={state} auction={auction} sessionKey={sessionKey} bidderName={bidderName} inZoom={inZoom} />
       )}
 
       {session.status === 'closed' && !canHost && (
@@ -256,7 +259,7 @@ function LivePanel({
       {!isOpen && canHost && (
         <>
           <HostDesk key={session.roundNo} state={state} auction={auction} sessionKey={sessionKey} />
-          <PaySetup sessionKey={sessionKey} />
+          <PaySetup sessionKey={sessionKey} practice={session.sandbox} />
           <Invite sessionKey={sessionKey} onInviteMeeting={onInviteMeeting} />
         </>
       )}
@@ -1242,6 +1245,7 @@ function HostSetup({
           <Slot value={buyNow} onChange={setBuyNow} placeholder="None" label="Buy Now price in dollars, optional" money optional />.
         </span>
       </p>
+      {state.viewer.verified && (
       <div className="gv-photo-pick">
         <input
           ref={photoInput}
@@ -1276,6 +1280,7 @@ function HostSetup({
           </button>
         )}
       </div>
+      )}
       {photoError && (
         <p className="gv-message" role="alert">
           {photoError}
@@ -1325,7 +1330,7 @@ function HostSetup({
 
 // Where winners should send payment, in the host's own words. Gavel never
 // takes money: this only tells the winner what the host asked for.
-function PaySetup({ sessionKey }: { sessionKey: string }) {
+function PaySetup({ sessionKey, practice }: { sessionKey: string; practice: boolean }) {
   const [saved, setSaved] = useState<string | null | undefined>(undefined)
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
@@ -1379,7 +1384,11 @@ function PaySetup({ sessionKey }: { sessionKey: string }) {
     >
       <p className="gv-pay-title">
         How winners pay
-        <span>Only winners see this. Gavel never takes the money, so never put in a card or bank number.</span>
+        <span>
+          {practice
+            ? 'This is a practice room: anyone with its link can read and change this. Do not enter real payment details.'
+            : 'Only winners see this. Gavel never takes the money, so never put in a card or bank number.'}
+        </span>
       </p>
       <div className="gv-pay-row">
         <input
@@ -1409,11 +1418,13 @@ function PayCard({
   auction,
   sessionKey,
   bidderName,
+  inZoom,
 }: {
   state: SessionState
   auction: AuctionSessionHook
   sessionKey: string
   bidderName: string
+  inZoom: boolean
 }) {
   const { session } = state
   const sold = session.status === 'closed' && session.leader !== null && session.reserveMet
@@ -1459,9 +1470,9 @@ function PayCard({
   const allPaid = mine.wins.every((win) => win.paid)
 
   // Inside Zoom a link to another site may not open, so the winner copies
-  // their private page address and opens it in a browser.
-  const inZoom = /ZoomApps/i.test(navigator.userAgent)
-  const payLink = inZoom ? null : payLinkFrom(mine.note)
+  // their private page address and opens it in a browser. A practice room has
+  // no host, so its payment line never becomes a button.
+  const payLink = inZoom || session.sandbox ? null : payLinkFrom(mine.note)
   const pageUrl = mine.pageToken ? `${window.location.origin}/p/${mine.pageToken}` : null
 
   async function copyPage() {

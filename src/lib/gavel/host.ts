@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import type { Viewer } from './auth'
-import { buildState, getRawState } from './server'
+import { getRawState } from './server'
 import { isSandboxKey } from './types'
 
 // Who may run a session. Meeting sessions need a verified Zoom identity
@@ -32,10 +32,11 @@ export async function hostKeyFor(
 
 // The host and co-hosts run the auction and see every bid, so they do not
 // bid in it: a seller bidding on their own lot is how prices get pushed up.
-// Practice rooms stay open to everyone. True when this viewer is the verified
-// host or a co-host of a real meeting.
+// Practice rooms stay open to everyone. The check goes by who the person is,
+// not where they are: signing in with Zoom in a browser gives the same identity
+// without the meeting, and must not open a way round this.
 export async function isHostBidding(uuid: string, viewer: Viewer): Promise<boolean> {
-  if (isSandboxKey(uuid) || !viewer.verified || !viewer.inThisMeeting) return false
+  if (isSandboxKey(uuid) || !viewer.verified) return false
   const raw = await getRawState(uuid, viewer.bidderKey)
-  return raw !== null && buildState(raw, viewer).viewer.isHost
+  return raw !== null && (raw.viewer_cohost === true || raw.session.host_key === viewer.bidderKey)
 }
