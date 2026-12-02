@@ -1,7 +1,7 @@
 name: Security scans
 
 # Static analysis (CodeQL) and a dependency audit on every push to main, every
-# pull request, and weekly, so a new advisory in a library is noticed even when
+# pull request, and daily, so a new advisory in a library is noticed even when
 # nobody has touched the code.
 
 on:
@@ -9,7 +9,7 @@ on:
     branches: [main]
   pull_request:
   schedule:
-    - cron: '23 6 * * 1'
+    - cron: '23 6 * * *'
 
 permissions:
   contents: read
@@ -20,7 +20,7 @@ jobs:
     name: CodeQL
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: github/codeql-action/init@v4
         with:
           languages: javascript-typescript
@@ -33,10 +33,12 @@ jobs:
     name: Dependency audit
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - run: npm ci
-      # Only what ships to production; the lint tooling is a development dependency.
-      - run: npm audit --omit=dev --audit-level=high
+      # Everything, at every severity: Zoom's review rejected a release over
+      # advisories rated only moderate, which a "high" threshold let through.
+      - run: npm audit --audit-level=low
+      - run: npm audit signatures
